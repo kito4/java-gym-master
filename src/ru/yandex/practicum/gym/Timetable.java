@@ -26,16 +26,19 @@ public class Timetable {
     }
 
     public List<Integer> getCountByCoaches() {
-        Map<String, Integer> coaches = new HashMap<>();
-        List<TrainingSession> temp = timetable.values().stream()
-                .flatMap(e -> e.values().stream())
-                .flatMap(List::stream)
-                .toList();
-        for (TrainingSession trainingSession : temp) {
-            String name = trainingSession.getCoach().getName() + trainingSession.getCoach().getMiddleName() + trainingSession.getCoach().getSurname();
-            coaches.put(name, coaches.computeIfAbsent(name, e -> 1) + 1);
+        // Тренера идентифицирует связка Ф. И. О., поэтому Coach можно использовать как ключ:
+        // его equals/hashCode сравнивают ровно фамилию, имя и отчество.
+        Map<Coach, Integer> sessionsCountByCoach = new HashMap<>();
+        for (Map<TimeOfDay, List<TrainingSession>> sessionsByTime : timetable.values()) {
+            for (List<TrainingSession> sessions : sessionsByTime.values()) {
+                for (TrainingSession trainingSession : sessions) {
+                    sessionsCountByCoach.merge(trainingSession.getCoach(), 1, Integer::sum);
+                }
+            }
         }
-        return coaches.values().stream().sorted(Comparator.reverseOrder()).toList();
+        return sessionsCountByCoach.values().stream()
+                .sorted(Comparator.reverseOrder())
+                .toList();
     }
 }
 
